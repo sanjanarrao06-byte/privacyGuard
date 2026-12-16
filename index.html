@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PrivacyGuard – Personal Data &amp; Privacy Leak Detector</title>
+  <meta name="description" content="PrivacyGuard scans text locally in your browser for patterns that resemble sensitive data, and demonstrates the automata theory behind it.">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="edu-on">
+<a class="skip" href="#scanner">Skip to scanner</a>
+
+<!-- ===================== NAVIGATION ===================== -->
+<header class="nav">
+  <div class="nav-inner">
+    <a class="logo" href="#home" aria-label="PrivacyGuard home">
+      <svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true">
+        <defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22d3ee"/><stop offset="1" stop-color="#8b5cf6"/></linearGradient></defs>
+        <path d="M16 2 4 7v8c0 7.2 5 12.9 12 15 7-2.100 12-7.800 12-15V7L16 2z" fill="url(#lg)"/>
+        <path d="m10.500 16 4 4 7.500-8" fill="none" stroke="#070b1a" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <span>Privacy<b>Guard</b></span>
+    </a>
+    <button id="menu-btn" class="menu-btn" aria-label="Toggle menu" aria-expanded="false" aria-controls="nav-links">&#9776;</button>
+    <nav id="nav-links" class="nav-links" aria-label="Main">
+      <a href="#home">Dashboard</a>
+      <a href="#scanner">Scanner</a>
+      <a href="#automata">Automata Visualizer</a>
+      <a href="#theory">DFA / NFA / RegEx</a>
+      <a href="#about">About</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+<!-- ===================== A. LANDING / DASHBOARD ===================== -->
+<section id="home" class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <span class="pill">Theory of Computation project</span>
+      <h1>Find personal data <span class="grad">before you share it.</span></h1>
+      <p class="lead">
+        PrivacyGuard scans pasted text for information that <em>looks like</em> emails, Indian mobile numbers,
+        Aadhaar-like and PAN-like identifiers, card-like numbers and URLs. Every detection is confirmed by an
+        explicit finite automaton that you can watch run, one character at a time.
+      </p>
+      <div class="cta-row">
+        <button id="start-btn" class="btn primary big" type="button">Start Scanning</button>
+        <button id="demo-btn" class="btn ghost big" type="button">Watch the DFA run</button>
+      </div>
+      <p class="fine">&#128274; Everything runs in your browser. Nothing is uploaded, stored or sent anywhere.</p>
+    </div>
+    <div class="hero-card" aria-hidden="true">
+      <div class="mini-dfa">
+        <div class="mini-row"><span class="mn start">q0</span><i>6-9</i><span class="mn">q1</span><i>0-9</i><span class="mn">q2</span><i>&hellip;</i><span class="mn acc">q10</span></div>
+        <p>Simplified mobile-number DFA<br><small>exactly 10 digits, first digit 6&ndash;9</small></p>
+      </div>
+    </div>
+  </div>
+
+  <div class="wrap stats">
+    <div class="stat-card"><b>6</b><span>built-in detection categories</span></div>
+    <div class="stat-card"><b>5</b><span>explicit DFAs with live traces</span></div>
+    <div class="stat-card"><b>0</b><span>network requests, no backend</span></div>
+    <div class="stat-card"><b>100%</b><span>local, in-browser processing</span></div>
+  </div>
+
+  <div class="wrap features">
+    <article class="feature"><h3>Live detection</h3><p>Matches are highlighted as you type, with overlapping detections resolved so nothing is counted twice.</p></article>
+    <article class="feature"><h3>Masked by default</h3><p>Results show masked values such as <code>s******@e******.com</code>. Reveal the original only when you choose to.</p></article>
+    <article class="feature"><h3>Risk meter</h3><p>A simple, explained heuristic combines categories and occurrences. It is educational, not a validated security score.</p></article>
+    <article class="feature"><h3>Automata Visualizer</h3><p>See states, transitions, the current state and an accept/reject verdict for each pattern.</p></article>
+    <article class="feature"><h3>NFA &rarr; DFA</h3><p>Convert a small NFA with subset construction and test both machines on the same string.</p></article>
+    <article class="feature"><h3>Safe reports</h3><p>Download a TXT or CSV summary that contains masked values only, never your original text.</p></article>
+  </div>
+</section>
+
+<!-- ===================== B/C/D. TEXT SCANNER ===================== -->
+<section id="scanner" class="section">
+  <div class="wrap">
+    <h2>Text Scanner</h2>
+    <p class="sub">Paste a message, email or paragraph. Scanning happens locally, so your text never leaves this page.</p>
+
+    <div class="card scan-card">
+      <div class="chips" role="group" aria-label="Demo scenarios">
+        <span class="chips-label">Demo scenarios:</span>
+        <button class="chip" type="button" data-scenario="1">1 Email</button>
+        <button class="chip" type="button" data-scenario="2">2 Mobile</button>
+        <button class="chip" type="button" data-scenario="3">3 Multiple</button>
+        <button class="chip" type="button" data-scenario="4">4 No sensitive data</button>
+        <button class="chip" type="button" data-scenario="5">5 Invalid mobile</button>
+        <button class="chip" type="button" data-scenario="6">6 Automata simulation</button>
+      </div>
+
+      <label for="scan-input" class="sr-only">Text to scan</label>
+      <textarea id="scan-input" maxlength="100000" spellcheck="false" placeholder="Paste or type text here, for example: Contact me at student@example.com or 9876543210"></textarea>
+
+      <div class="scan-bar">
+        <div class="counters" aria-live="polite">
+          <span><b id="char-count">0</b> characters</span>
+          <span><b id="word-count">0</b> words</span>
+        </div>
+        <div class="toggles">
+          <label class="switch"><input type="checkbox" id="live-toggle" checked><span>Live detection</span></label>
+          <label class="switch"><input type="checkbox" id="edu-toggle" checked><span>Educational mode</span></label>
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button id="btn-scan" class="btn primary" type="button">Scan text</button>
+        <button id="btn-sample" class="btn" type="button">Load sample text</button>
+        <button id="btn-clear" class="btn ghost" type="button">Clear / reset</button>
+      </div>
+      <p id="scan-status" class="status" role="status" aria-live="polite"></p>
+      <p class="assure">&#128737; Privacy assurance: scanning runs entirely in your browser. Your text is not transmitted, uploaded or saved.</p>
+
+      <details class="custom">
+        <summary>Custom patterns (optional)</summary>
+        <div class="custom-form">
+          <input id="custom-name" type="text" maxlength="30" placeholder="Name, e.g. Order ID" aria-label="Custom pattern name">
+          <input id="custom-regex" type="text" maxlength="200" placeholder="Regular expression, e.g. ORD-\d{6}" aria-label="Custom regular expression" spellcheck="false">
+          <button id="btn-add-custom" class="btn" type="button">Add pattern</button>
+        </div>
+        <p id="custom-error" class="status err" role="alert"></p>
+        <ul id="custom-list" class="custom-list"></ul>
+        <p class="fine">Custom patterns live in memory only and disappear when you reload the page. Very complex expressions can be slow; keep them simple.</p>
+      </details>
+    </div>
+
+    <!-- ---------- Results ---------- -->
+    <div id="results" class="hidden">
+      <h3 class="block-title">Scan results</h3>
+      <div class="summary">
+        <div class="card sum"><span class="sum-label">Sensitive patterns found</span><b id="stat-total" class="stat-value">0</b></div>
+        <div class="card sum"><span class="sum-label">Unique categories</span><b id="stat-cats" class="stat-value">0</b></div>
+        <div class="card sum"><span class="sum-label">Risk classification</span><b id="stat-risk" class="stat-value">Low</b></div>
+        <div class="card sum"><span class="sum-label">Privacy score</span><b id="stat-score" class="stat-value">100/100</b></div>
+      </div>
+
+      <div class="card meter-card">
+        <div class="meter-head"><b>Risk meter</b><span id="risk-score-text">Risk score 0/100</span></div>
+        <div class="meter" role="img" aria-label="Risk meter"><div id="risk-fill" class="meter-fill"></div></div>
+        <div class="meter-scale"><span>Low</span><span>Medium</span><span>High</span></div>
+        <p class="fine">Educational heuristic: each category has a weight (card 40, Aadhaar-like 35, PAN-like 30, mobile 15, email 10, custom 10, URL 3). Extra occurrences add 25% each, up to +100%. The score is capped at 100, and the overall level is at least as high as the riskiest category found. It is a teaching aid, not a validated security score.</p>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h4>Highlighted text</h4>
+          <label class="switch"><input type="checkbox" id="reveal-toggle"><span>Show original (unmasked) text</span></label>
+        </div>
+        <div id="highlight-box" class="highlight-box" tabindex="0" aria-label="Scanned text with detections highlighted"></div>
+        <div id="legend" class="legend"></div>
+      </div>
+
+      <div class="card">
+        <h4>Detections (masked)</h4>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>#</th><th>Category</th><th>Masked match</th><th>Characters</th><th>Line:Col</th><th>DFA</th></tr></thead>
+            <tbody id="detections-body"></tbody>
+          </table>
+        </div>
+        <p class="fine">Positions are 1-based and inclusive. <span id="overlap-note"></span></p>
+      </div>
+
+      <div id="rejected-wrap" class="card hidden">
+        <h4>Candidates rejected by the DFA</h4>
+        <p class="fine">These looked like a candidate to the regular expression but the explicit automaton rejected them, so they are <b>not</b> counted.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>#</th><th>Looked like</th><th>Masked text</th><th>Characters</th><th></th></tr></thead>
+            <tbody id="rejected-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card report">
+        <div class="card-head">
+          <h4>Privacy report</h4>
+          <div class="btn-row tight">
+            <button id="btn-rescan" class="btn primary" type="button">Edit &amp; rescan</button>
+            <button id="btn-dl-txt" class="btn" type="button">Download TXT</button>
+            <button id="btn-dl-csv" class="btn" type="button">Download CSV</button>
+          </div>
+        </div>
+        <div class="report-score"><div><span class="sum-label">Overall privacy score</span><b id="report-score" class="big-num">100</b><small>/ 100 (higher is better)</small></div><p id="report-verdict"></p></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Information category</th><th>Occurrences</th><th>Risk level</th><th>Recommended action</th></tr></thead>
+            <tbody id="report-body"></tbody>
+          </table>
+        </div>
+        <p class="fine">Downloads contain masked values and positions only. The original text is never exported. PrivacyGuard detects text that resembles these formats; it does not verify that any identifier is genuine.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== AUTOMATA VISUALIZER ===================== -->
+<section id="automata" class="section alt">
+  <div class="wrap">
+    <h2>Automata Visualizer</h2>
+    <p class="sub">Pick a detection category. Each machine below is an explicit DFA with its own transition table. It is <b>not</b> JavaScript's RegExp, which does not expose a DFA execution trace.</p>
+
+    <div id="viz-tabs" class="tabs" role="tablist" aria-label="Detection category"></div>
+
+    <div class="viz-grid">
+      <div class="card">
+        <h4 id="viz-title"></h4>
+        <p id="viz-desc" class="muted"></p>
+        <dl class="kv">
+          <dt>Regular expression (scanner)</dt><dd><code id="viz-regex"></code></dd>
+          <dt>Equivalent formal expression</dt><dd><code id="viz-regex-eq"></code></dd>
+          <dt>Start state</dt><dd id="viz-start"></dd>
+          <dt>Accepting state(s)</dt><dd id="viz-accept"></dd>
+          <dt>Rule in words</dt><dd id="viz-rule"></dd>
+          <dt>Determinism check</dt><dd id="viz-det"></dd>
+        </dl>
+        <details open>
+          <summary>How the regular expression is built</summary>
+          <ul id="viz-regex-parts" class="parts"></ul>
+        </details>
+        <details>
+          <summary>Formal definition M = (Q, &Sigma;, &delta;, q0, F)</summary>
+          <div id="viz-formal" class="formal"></div>
+        </details>
+        <p class="edu-only note" id="viz-edu"></p>
+      </div>
+
+      <div class="card">
+        <h4>State diagram</h4>
+        <div class="svg-wrap"><div id="viz-svg"></div></div>
+        <p class="fine"><span class="key k-start"></span> start &nbsp; <span class="key k-acc"></span> accepting (double ring) &nbsp; <span class="key k-cur"></span> current state &nbsp; Dashed <b>qD</b> is the trap state: every transition not drawn leads there.<br><span id="viz-legend"></span></p>
+      </div>
+    </div>
+
+    <div class="card">
+      <h4>Step-by-step simulation</h4>
+      <div class="sim-input">
+        <label for="sim-input" class="sr-only">String to test</label>
+        <input id="sim-input" type="text" maxlength="64" autocomplete="off" spellcheck="false" placeholder="Type a string, e.g. 9876543210">
+        <button id="sim-step" class="btn primary" type="button">Step</button>
+        <button id="sim-play" class="btn" type="button">Play</button>
+        <button id="sim-run" class="btn" type="button">Run all</button>
+        <button id="sim-reset" class="btn ghost" type="button">Reset</button>
+        <label class="speed">Speed
+          <select id="sim-speed"><option value="1000">Slow</option><option value="600" selected>Normal</option><option value="250">Fast</option></select>
+        </label>
+      </div>
+      <div id="sim-examples" class="chips"></div>
+      <div id="sim-chars" class="charstrip" aria-label="Input characters"></div>
+      <div id="sim-now" class="now" role="status" aria-live="polite"></div>
+      <div id="sim-verdict" class="verdict hidden" role="status"></div>
+      <div class="table-wrap">
+        <table class="trace">
+          <thead><tr><th>Step</th><th>Input char</th><th>From state</th><th>Transition</th><th>To state</th></tr></thead>
+          <tbody id="sim-trace"></tbody>
+        </table>
+      </div>
+      <h4 class="mt">Transition table (&delta;)</h4>
+      <div class="table-wrap"><div id="viz-table"></div></div>
+    </div>
+
+    <div class="card">
+      <h4>Automata Playground</h4>
+      <p class="muted">Enter one test string per line (up to 200 lines). Every line is run through the selected DFA.</p>
+      <textarea id="pg-lines" class="small-area" spellcheck="false" placeholder="One input per line"></textarea>
+      <div class="btn-row">
+        <button id="pg-run" class="btn primary" type="button">Test all lines</button>
+        <button id="pg-fill" class="btn" type="button">Fill with examples</button>
+      </div>
+      <ul id="pg-out" class="pg-out"></ul>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== NFA / DFA / REGEX ===================== -->
+<section id="theory" class="section">
+  <div class="wrap">
+    <h2>DFA, NFA and Regular Expressions</h2>
+    <p class="sub">Three ways of describing the same class of languages: the <b>regular languages</b>.</p>
+
+    <div class="triple">
+      <article class="card"><h4>DFA</h4>
+        <p>A <b>deterministic finite automaton</b> has exactly one next state for every (state, symbol) pair. It reads input once, left to right, and is trivial to implement as a table, which is why PrivacyGuard's explicit machines are DFAs.</p></article>
+      <article class="card"><h4>NFA</h4>
+        <p>A <b>nondeterministic finite automaton</b> may have several (or zero) moves for a symbol, and may use &epsilon;-moves. It accepts if <em>some</em> path accepts. NFAs are often smaller and easier to design.</p></article>
+      <article class="card"><h4>Regular expression</h4>
+        <p>A notation built from symbols using <b>union</b> (<code>|</code>), <b>concatenation</b> and <b>Kleene star</b> (<code>*</code>). Patterns such as <code>[6-9][0-9]{9}</code> describe regular languages concisely.</p></article>
+    </div>
+
+    <div class="card equiv">
+      <h4>Why they are equivalent</h4>
+      <div class="equiv-grid">
+        <svg viewBox="0 0 360 210" role="img" aria-label="Regular expression, NFA and DFA are equivalent" class="tri">
+          <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" class="arrowhead"/></marker></defs>
+          <g class="tri-node"><rect x="115" y="8" width="130" height="38" rx="10"/><text x="180" y="32" text-anchor="middle">Regular expression</text></g>
+          <g class="tri-node"><rect x="8" y="150" width="100" height="38" rx="10"/><text x="58" y="174" text-anchor="middle">NFA</text></g>
+          <g class="tri-node"><rect x="252" y="150" width="100" height="38" rx="10"/><text x="302" y="174" text-anchor="middle">DFA</text></g>
+          <path class="tri-edge" d="M150 48 78 146" marker-end="url(#ah)"/>
+          <path class="tri-edge" d="M112 168 H248" marker-start="url(#ah)" marker-end="url(#ah)"/>
+          <path class="tri-edge" d="M282 146 210 48" marker-end="url(#ah)"/>
+          <text class="tri-lbl" x="70" y="92">Thompson</text>
+          <text class="tri-lbl" x="140" y="160" text-anchor="middle">subset construction</text>
+          <text class="tri-lbl" x="268" y="92">state elimination</text>
+        </svg>
+        <ul class="plain">
+          <li><b>RegEx &rarr; NFA</b> (Thompson's construction): every operator has a small NFA gadget.</li>
+          <li><b>NFA &rarr; DFA</b> (subset construction): each DFA state is a <em>set</em> of NFA states. Try it below.</li>
+          <li><b>DFA &rarr; RegEx</b> (state elimination): remove states while keeping edge labels as expressions.</li>
+          <li><b>Kleene's theorem:</b> all three recognise exactly the regular languages. Non-determinism adds convenience, not power.</li>
+          <li>The DFA for a language can need up to 2<sup>n</sup> states for an n-state NFA (see the &ldquo;third symbol from the end&rdquo; preset).</li>
+        </ul>
+      </div>
+      <p class="fine">Honest note: JavaScript's <code>RegExp</code> is a backtracking engine with extensions (look-ahead, back-references) and is not literally a DFA. PrivacyGuard therefore implements its DFAs explicitly in <code>automata.js</code> and uses RegExp only as a candidate finder.</p>
+    </div>
+
+    <div class="card">
+      <h4>Interactive NFA &rarr; DFA conversion (subset construction)</h4>
+      <div class="nfa-grid">
+        <div>
+          <label for="nfa-preset">Example NFA</label>
+          <select id="nfa-preset"></select>
+          <label for="nfa-text">NFA definition (editable)</label>
+          <textarea id="nfa-text" class="small-area mono" spellcheck="false"></textarea>
+          <p class="fine">Format: <code>start: q0</code>, <code>accept: q2,q3</code>, then lines <code>from symbol to1,to2</code>. Use <code>eps</code> for an empty move. Lines starting with # are comments.</p>
+          <div class="btn-row">
+            <button id="nfa-convert" class="btn primary" type="button">Convert to DFA</button>
+          </div>
+          <p id="nfa-error" class="status err" role="alert"></p>
+        </div>
+        <div id="nfa-out" class="nfa-out"><p class="muted">Press &ldquo;Convert to DFA&rdquo; to see the construction.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== ABOUT ===================== -->
+<section id="about" class="section alt">
+  <div class="wrap">
+    <h2>About &amp; limitations</h2>
+    <div class="triple">
+      <article class="card"><h4>What it does</h4><p>Finds text that <em>resembles</em> sensitive formats, confirms each candidate with an explicit DFA, masks it, and explains the result.</p></article>
+      <article class="card"><h4>What it does not do</h4><p>It does not verify that an Aadhaar, PAN, card or phone number is real, and it computes no checksums. A match means &ldquo;looks like&rdquo;, nothing more.</p></article>
+      <article class="card"><h4>Known limits</h4><p>Names, addresses and free-text secrets are not detected. Unspaced 12-digit numbers starting with 91 can be read as either a mobile number with a prefix or an Aadhaar-like number; mobile wins. Numbers broken by other formatting may be missed.</p></article>
+    </div>
+    <p class="fine">Heuristic scores are educational. Use sample data only for demonstrations; the built-in scenarios are fictional.</p>
+  </div>
+</section>
+</main>
+
+<footer class="footer">
+  <div class="wrap">PrivacyGuard &middot; Theory of Computation project &middot; Runs 100% locally in your browser &middot; No data leaves this page</div>
+</footer>
+
+<noscript><div class="noscript">PrivacyGuard needs JavaScript to run. It still works fully offline.</div></noscript>
+
+<script src="automata.js"></script>
+<script src="patterns.js"></script>
+<script src="script.js"></script>
+</body>
+</html>
